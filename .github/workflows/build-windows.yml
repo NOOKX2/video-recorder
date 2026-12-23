@@ -1,0 +1,62 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller opencv-python pillow numpy psutil sounddevice imageio-ffmpeg noisereduce
+
+      - name: Build NambRec.exe
+        shell: pwsh
+        run: |
+          $argsList = @(
+            "-m", "PyInstaller",
+            "--onefile",
+            "--windowed",
+            "--name", "NambRec"
+          )
+
+          if (Test-Path "Logo_NambRec.ico") {
+            $argsList += "--icon=Logo_NambRec.ico"
+            $argsList += "--add-data"
+            $argsList += "Logo_NambRec.ico;."
+          }
+
+          $cv2Data = python -c "import cv2, os; print(os.path.join(os.path.dirname(cv2.__file__), 'data'))"
+          if ($cv2Data -and (Test-Path $cv2Data)) {
+            $argsList += "--add-data"
+            $argsList += "$cv2Data;cv2\data"
+          }
+
+          $ffmpegPath = python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
+          if ($ffmpegPath -and (Test-Path $ffmpegPath)) {
+            $argsList += "--add-binary"
+            $argsList += "$ffmpegPath;."
+          }
+
+          $argsList += "camera_recorder_gui.py"
+          & python @argsList
+
+      - name: Upload NambRec.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NambRec-Windows-EXE
+          path: dist/NambRec.exe
+          retention-days: 30
