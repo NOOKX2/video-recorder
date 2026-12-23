@@ -1,0 +1,22 @@
+NambRec Software License Agreement
+
+Copyright (c) 2026 NambRec
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to use
+the Software for personal or commercial purposes, subject to the following
+conditions:
+
+1. The Software is provided "AS IS", without warranty of any kind, express or
+   implied, including but not limited to the warranties of merchantability,
+   fitness for a particular purpose, and non-infringement.
+
+2. In no event shall the authors or copyright holders be liable for any claim,
+   damages, or other liability arising from, out of, or in connection with the
+   Software or the use or other dealings in the Software.
+
+3. Recordings and media files created with this Software remain the sole
+   responsibility of the user.
+
+By clicking "I accept the agreement" and installing NambRec, you agree to
+these terms.

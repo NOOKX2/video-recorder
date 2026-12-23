@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build Windows Installer
 
 on:
   push:
@@ -23,13 +23,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install pyinstaller opencv-python pillow numpy psutil sounddevice imageio-ffmpeg noisereduce
 
-      - name: Build NambRec.exe
+      - name: Build NambRec (onedir for fast startup)
         shell: pwsh
         run: |
           $argsList = @(
             "-m", "PyInstaller",
-            "--onefile",
+            "--onedir",
             "--windowed",
+            "--noconfirm",
             "--name", "NambRec"
           )
 
@@ -54,9 +55,26 @@ jobs:
           $argsList += "camera_recorder_gui.py"
           & python @argsList
 
-      - name: Upload NambRec.exe artifact
+      - name: Build Windows Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $defaultIscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            if (Test-Path $defaultIscc) {
+              $iscc = $defaultIscc
+            } else {
+              choco install innosetup -y
+              $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            }
+          } else {
+            $iscc = $iscc.Source
+          }
+          & $iscc "NambRec_setup.iss"
+
+      - name: Upload NambRec_Setup.exe artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NambRec-Windows-EXE
-          path: dist/NambRec.exe
+          name: NambRec-Windows-Installer
+          path: dist/NambRec_Setup.exe
           retention-days: 30
