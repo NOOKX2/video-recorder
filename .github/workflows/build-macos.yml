@@ -1,0 +1,66 @@
+name: Build macOS App
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller opencv-python pillow numpy psutil sounddevice imageio-ffmpeg noisereduce
+
+      - name: Build NambRec.app
+        run: |
+          ARGS=(
+            -m PyInstaller
+            --windowed
+            --name NambRec
+          )
+
+          if [ -f "Logo_NambRec.ico" ]; then
+            ARGS+=(--add-data "Logo_NambRec.ico:.")
+          fi
+
+          CV2_DATA=$(python -c "import cv2, os; print(os.path.join(os.path.dirname(cv2.__file__), 'data'))")
+          if [ -n "$CV2_DATA" ] && [ -d "$CV2_DATA" ]; then
+            ARGS+=(--add-data "${CV2_DATA}:cv2/data")
+          fi
+
+          FFMPEG_BIN=$(python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())")
+          if [ -n "$FFMPEG_BIN" ] && [ -f "$FFMPEG_BIN" ]; then
+            ARGS+=(--add-binary "${FFMPEG_BIN}:.")
+          fi
+
+          ARGS+=(camera_recorder_gui.py)
+          python "${ARGS[@]}"
+
+      - name: Add camera & microphone permissions to Info.plist
+        run: |
+          PLIST="dist/NambRec.app/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'NambRec needs camera access to record video.'" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'NambRec needs microphone access to record audio.'" "$PLIST" || true
+
+      - name: Package NambRec.app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent dist/NambRec.app dist/NambRec-macOS.zip
+
+      - name: Upload NambRec.app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NambRec-macOS-App
+          path: dist/NambRec-macOS.zip
+          retention-days: 30
